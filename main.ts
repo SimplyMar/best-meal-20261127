@@ -21,7 +21,18 @@ function formatMealSentence(raw: string): string {
   return line;
 }
 
+function validateSentenceGuards(sentence: string): void {
+  if (/[\x00-\x1f\x7f]/.test(sentence)) {
+    throw new Error("Meal sentence contains disallowed ASCII control characters");
+  }
+  const utf8Bytes = Buffer.byteLength(sentence, "utf8");
+  if (utf8Bytes === 0 || utf8Bytes > 800) {
+    throw new Error(`Unexpected UTF-8 byte length for meal sentence: ${utf8Bytes}`);
+  }
+}
+
 function writeEntry(path: string, content: string): void {
+  validateSentenceGuards(content);
   mkdirSync(dirname(path), { recursive: true, mode: 0o755 });
   writeFileSync(path, content, { encoding: "utf8", mode: 0o644 });
   try {
